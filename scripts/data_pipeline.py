@@ -18,3 +18,4 @@ client = df[['order_id','amount']]
 client.to_csv("client_sales.csv", index=False)
 s3.upload_file("client_sales.csv", bucket, "client/sales.csv")
 print(" Pipeline executado com sucesso!")
+ 
