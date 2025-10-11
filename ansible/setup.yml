@@ -1,14 +1,28 @@
 - hosts: ec2
   become: yes
+  vars:
+    ansible_python_interpreter: /usr/bin/python   # usa Python 2 temporariamente
   tasks:
     - name: Instalar pacotes básicos
       yum:
-        name: [python3, python3-pip]
+        name:
+          - python3
+          - python3-pip
         state: present
+
+    - name: Definir Python 3 como padrão
+      lineinfile:
+        path: /etc/profile
+        line: 'alias python=python3'
+        create: yes
+
     - name: Instalar bibliotecas Python
       pip:
-        name: [boto3, pandas]
+        name:
+          - boto3
+          - pandas
         executable: pip3
+
     - name: Criar diretórios de dados
       file:
         path: "/data/{{ item }}"
