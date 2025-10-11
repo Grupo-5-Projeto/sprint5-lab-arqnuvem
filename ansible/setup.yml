@@ -22,10 +22,9 @@
       changed_when: "'Successfully installed' in pip_result.stdout"
 
     - name: Criar diretórios de dados
-      file:
-        path: "/data/{{ item }}"
-        state: directory
-      loop:
-        - raw
-        - trusted
-        - client
+      raw: |
+        mkdir -p /data/raw
+        mkdir -p /data/trusted
+        mkdir -p /data/client
+      register: mkdir_result
+      changed_when: false
