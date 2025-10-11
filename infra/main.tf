@@ -3,30 +3,29 @@ provider "aws" {
 }
 
 ############################
-# 1. Verifica se o bucket já existe
+# 1. Verifica se o bucket existe (sem quebrar)
 ############################
 data "aws_s3_bucket" "existing" {
   bucket = var.bucket_name
-  # Isso ignora o erro se o bucket não existir
-  # (usa try() para não quebrar o plano)
-  lifecycle {
-    postcondition {
-      condition     = can(self.id)
-      error_message = "Bucket ainda não existe — será criado."
-    }
-  }
+  # O Terraform vai tentar ler; se não existir, será tratado com try()
+  # (nenhum lifecycle postcondition aqui, para evitar erro)
+}
+
+# Variável local para verificar se o bucket existe
+locals {
+  bucket_exists = can(data.aws_s3_bucket.existing.id)
 }
 
 ############################
-# 2. Cria o bucket apenas se não existir
+# 2. Cria o bucket se não existir
 ############################
 resource "aws_s3_bucket" "lab" {
-  count  = try(data.aws_s3_bucket.existing.id, "") == "" ? 1 : 0
+  count  = local.bucket_exists ? 0 : 1
   bucket = var.bucket_name
 }
 
 resource "aws_s3_bucket_versioning" "versioning" {
-  count  = try(data.aws_s3_bucket.existing.id, "") == "" ? 1 : 0
+  count  = local.bucket_exists ? 0 : 1
   bucket = aws_s3_bucket.lab[0].id
   versioning_configuration {
     status = "Enabled"
@@ -36,26 +35,22 @@ resource "aws_s3_bucket_versioning" "versioning" {
 ############################
 # 3. Verifica se o Security Group já existe
 ############################
-data "aws_security_group" "existing_sg" {
+data "aws_security_groups" "existing" {
   filter {
     name   = "group-name"
     values = ["sprint5-sg"]
   }
+}
 
-  # Mesmo tratamento: não quebra se não existir
-  lifecycle {
-    postcondition {
-      condition     = can(self.id)
-      error_message = "Security group ainda não existe — será criado."
-    }
-  }
+locals {
+  sg_exists = length(data.aws_security_groups.existing.ids) > 0
 }
 
 ############################
-# 4. Cria o Security Group apenas se não existir
+# 4. Cria o Security Group se não existir
 ############################
 resource "aws_security_group" "allow_ssh_http" {
-  count       = try(data.aws_security_group.existing_sg.id, "") == "" ? 1 : 0
+  count       = local.sg_exists ? 0 : 1
   name        = "sprint5-sg"
   description = "Allow SSH and HTTP"
 
@@ -90,10 +85,8 @@ resource "aws_instance" "app_server" {
   ami           = "ami-0c02fb55956c7d316" # Amazon Linux 2 (us-east-1)
   instance_type = "t2.micro"
 
-  vpc_security_group_ids = try(
-    [data.aws_security_group.existing_sg.id],
-    [aws_security_group.allow_ssh_http[0].id]
-  )
+  # Se já existir SG, usa ele; senão, usa o novo
+  vpc_security_group_ids = local.sg_exists ? [data.aws_security_groups.existing.ids[0]] : [aws_security_group.allow_ssh_http[0].id]
 
   tags = {
     Name = "Sprint5-EC2"
