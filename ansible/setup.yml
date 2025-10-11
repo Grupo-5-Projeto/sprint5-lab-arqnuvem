@@ -3,7 +3,9 @@
   gather_facts: no
   tasks:
     - name: Bootstrap - Instalar Python 3 e Pip
-      raw: yum install -y python3 python3-pip
+      raw: |
+        yum install -y python3 python3-pip
+        python3 -m pip install --upgrade pip setuptools
       register: result
       changed_when: "'Complete!' in result.stdout or 'Nothing to do' in result.stdout"
       failed_when: result.rc != 0 and not ('Nothing to do' in result.stdout or 'already installed' in result.stdout)
