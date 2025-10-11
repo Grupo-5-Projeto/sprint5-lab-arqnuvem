@@ -75,6 +75,15 @@ jobs:
 
           echo "Configuração EC2 finalizada."
 
+      - name: Setup Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.x'
+
+      - name: Instalar dependências Python
+        run: |
+          pip install boto3 pandas
+
       - name: Executar pipeline de dados
         run: |
          python scripts/data_pipeline.py
