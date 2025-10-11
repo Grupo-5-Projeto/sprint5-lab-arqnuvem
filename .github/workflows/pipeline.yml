@@ -30,22 +30,33 @@ jobs:
           terraform init
           terraform apply -auto-approve
 
-          # Captura o IP e remove quaisquer caracteres de nova linha
-          IP_VALUE=$(terraform output -raw ec2_public_ip | tr -d '\n')
-          
-          # Define a saída da etapa da maneira mais segura
-          echo "public_ip=${IP_VALUE}" >> $GITHUB_OUTPUT
+          # Captura o IP cru da EC2 (com fallback para output sem -raw)
+          RAW_IP_OUTPUT=$(terraform output -raw ec2_public_ip 2>/dev/null || terraform output ec2_public_ip)
+
+          # Remove aspas, espaços e quebras de linha
+          CLEAN_IP=$(echo "$RAW_IP_OUTPUT" | tr -d '"\r\n ')
+
+          echo "EC2 Public IP limpo: $CLEAN_IP"
+
+          # Grava o IP como output da etapa (formato correto para GITHUB_OUTPUT)
+          {
+            echo "public_ip<<EOF"
+            echo "$CLEAN_IP"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Configurar EC2 com Ansible
         env:
           ANSIBLE_HOST_KEY_CHECKING: False
-          EC2_PUBLIC_IP: ${{ env.public_ip }}
+          EC2_PUBLIC_IP: ${{ steps.tf_apply.outputs.public_ip }}
         run: |
           echo "Configurando EC2 com Ansible..."
           echo "${{ secrets.EC2_SSH_KEY }}" > key.pem
           chmod 400 key.pem
+
           echo "[ec2]" > inventory
           echo "$EC2_PUBLIC_IP ansible_user=ec2-user ansible_ssh_private_key_file=./key.pem" >> inventory
+
           ansible-playbook -i inventory ansible/setup.yml
           echo "Configuração EC2 finalizada."
 
