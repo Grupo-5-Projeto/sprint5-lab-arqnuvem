@@ -17,11 +17,9 @@
     ansible_python_interpreter: /usr/bin/python3
   tasks:
     - name: Instalar bibliotecas Python com Pip
-      pip:
-        name:
-          - boto3
-          - pandas
-        executable: pip3
+      raw: python3 -m pip install boto3 pandas
+      register: pip_result
+      changed_when: "'Successfully installed' in pip_result.stdout"
 
     - name: Criar diretórios de dados
       file:
