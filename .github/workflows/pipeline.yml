@@ -30,14 +30,11 @@ jobs:
           terraform init
           terraform apply -auto-approve
 
-          # Captura a saída do Terraform, que pode vir com texto extra de debug
-          RAW_IP_OUTPUT=$(terraform output -raw ec2_public_ip)
+          # Captura o IP e remove quaisquer caracteres de nova linha
+          IP_VALUE=$(terraform output -raw ec2_public_ip | tr -d '\n')
           
-          # Usa 'grep' para extrair *apenas* o padrão de IP da saída bruta
-          CLEAN_IP=$(echo "$RAW_IP_OUTPUT" | grep -oE "\b([0-9]{1,3}\.){3}[0-9]{1,3}\b")
-          
-          # Escreve o IP limpo para o GITHUB_OUTPUT, que é o método correto para passar saídas entre etapas
-          echo "public_ip=${CLEAN_IP}" >> $GITHUB_OUTPUT
+          # Define a saída da etapa da maneira mais segura
+          echo "public_ip=${IP_VALUE}" >> $GITHUB_OUTPUT
 
       - name: Configurar EC2 com Ansible
         env:
