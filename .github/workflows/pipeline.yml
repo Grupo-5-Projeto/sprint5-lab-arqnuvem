@@ -28,6 +28,11 @@ jobs:
           cd infra
           terraform init
           terraform apply -auto-approve
+
+      - name: Get Terraform Outputs
+        id: tf_output
+        run: |
+          cd infra
           echo "public_ip=$(terraform output -raw ec2_public_ip)" >> $GITHUB_ENV
         
       - name: Configurar EC2 com Ansible
