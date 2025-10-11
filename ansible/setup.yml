@@ -1,8 +1,6 @@
 - hosts: ec2
   become: yes
   gather_facts: no
-  vars:
-    ansible_python_interpreter: /usr/bin/python3
   tasks:
     - name: Bootstrap - Instalar Python 3
       raw: yum install -y python3
@@ -10,17 +8,16 @@
       changed_when: "'Complete!' in result.stdout or 'Nothing to do' in result.stdout"
       failed_when: result.rc != 0 and not ('Nothing to do' in result.stdout or 'already installed' in result.stdout)
 
+- hosts: ec2
+  become: yes
+  vars:
+    ansible_python_interpreter: /usr/bin/python3
+  tasks:
     - name: Instalar pacotes básicos
       yum:
         name:
           - python3-pip
         state: present
-
-    - name: Definir Python 3 como padrão
-      lineinfile:
-        path: /etc/profile
-        line: 'alias python=python3'
-        create: yes
 
     - name: Instalar bibliotecas Python
       pip:
