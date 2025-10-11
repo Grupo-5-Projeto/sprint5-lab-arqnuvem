@@ -74,3 +74,7 @@ jobs:
           ansible-playbook -i inventory setup.yml
 
           echo "Configuração EC2 finalizada."
+
+      - name: Executar pipeline de dados
+        run: |
+         python scripts/data_pipeline.py

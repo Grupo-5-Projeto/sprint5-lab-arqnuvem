@@ -16,7 +16,7 @@ resource "aws_s3_bucket_versioning" "versioning" {
 
 # Criar Security Group que permite SSH e HTTP
 resource "aws_security_group" "allow_ssh_http" {
-  name        = "sprint5-sg-6"
+  name        = "sprint5-sg-1"
   description = "Permitir SSH e HTTP"
 
   ingress {
