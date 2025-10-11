@@ -1,5 +1,6 @@
 - hosts: ec2
   become: yes
+  gather_facts: no
   vars:
     ansible_python_interpreter: /usr/bin/python   # usa Python 2 temporariamente
   tasks:
