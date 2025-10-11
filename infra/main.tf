@@ -48,7 +48,7 @@ resource "aws_instance" "app_server" {
   ami                    = "ami-0c02fb55956c7d316" # Amazon Linux 2 (us-east-1)
   instance_type          = "t2.micro"
   key_name               = "urubu100-key"          # nome da sua chave existente na AWS
-  vpc_security_group_ids = [aws_security_group.allow_ssh_http.id]
+#   vpc_security_group_ids = [aws_security_group.allow_ssh_http.id]
 
   tags = {
     Name = "Sprint5-EC2"
