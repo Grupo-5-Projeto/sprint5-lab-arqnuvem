@@ -28,8 +28,8 @@ jobs:
           cd infra
           terraform init
           terraform apply -auto-approve
-          # Correção: O valor é envolvido em aspas para garantir que o IP seja o único conteúdo
-          echo "public_ip=\"$(terraform output -raw ec2_public_ip 2>/dev/null)\"" >> $GITHUB_OUTPUT
+          public_ip_value=$(terraform output -raw ec2_public_ip)
+          echo "public_ip=${public_ip_value}" >> $GITHUB_OUTPUT
         
       - name: Configurar EC2 com Ansible
         env:
