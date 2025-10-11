@@ -30,13 +30,17 @@ jobs:
           terraform init
           terraform apply -auto-approve
 
-          # Captura o IP (com fallback sem -raw) e limpa aspas/CR/LF/espaços
-          RAW_IP=$(terraform output -raw ec2_public_ip 2>/dev/null || terraform output ec2_public_ip)
-          CLEAN_IP=$(echo "$RAW_IP" | tr -d '"\r\n ')
+          # Pega apenas o IP (limpo, usando grep)
+          RAW_OUTPUT=$(terraform output ec2_public_ip 2>/dev/null || echo "")
+          CLEAN_IP=$(echo "$RAW_OUTPUT" | grep -Eo '([0-9]{1,3}\.){3}[0-9]{1,3}' | head -n1)
 
-          echo "EC2 Public IP limpo: $CLEAN_IP"
+          if [ -z "$CLEAN_IP" ]; then
+            echo "❌ Não foi possível extrair o IP da saída do Terraform."
+            exit 1
+          fi
 
-          # Exporta como saída desta etapa (formato correto p/ GITHUB_OUTPUT)
+          echo "✅ EC2 Public IP detectado: $CLEAN_IP"
+
           {
             echo "public_ip<<EOF"
             echo "$CLEAN_IP"
@@ -51,28 +55,22 @@ jobs:
         run: |
           echo "Configurando EC2 com Ansible..."
 
-          # Limpa IP novamente por segurança (caso venha com CR/LF)
-          CLEAN_IP=$(echo "$EC2_PUBLIC_IP" | tr -d '\r\n ')
-          echo "IP detectado para o Ansible: '$CLEAN_IP'"
+          CLEAN_IP=$(echo "$EC2_PUBLIC_IP" | grep -Eo '([0-9]{1,3}\.){3}[0-9]{1,3}' | head -n1)
 
-          # Cria a chave SSH na raiz do workspace
+          echo "IP limpo detectado: '$CLEAN_IP'"
+
+          # Garante que a chave SSH existe e tem permissão correta
           echo "${{ secrets.EC2_SSH_KEY }}" > ../key.pem
           chmod 400 ../key.pem
 
-          # Sobrescreve o arquivo versionado ansible/inventory com conteúdo válido (INI)
-          # Usamos printf para evitar caracteres estranhos
-          printf "[ec2]\n%s ansible_user=ec2-user ansible_ssh_private_key_file=../key.pem\n" "$CLEAN_IP" > inventory
+          # Gera o arquivo inventory corretamente formatado (sem ruído)
+          echo "[ec2]" > inventory
+          echo "$CLEAN_IP ansible_user=ec2-user ansible_ssh_private_key_file=../key.pem" >> inventory
 
-          echo "Conteúdo do ansible/inventory:"
+          echo "Conteúdo do ansible/inventory gerado:"
           cat inventory
 
-          # Executa o playbook usando explicitamente este inventory
+          # Executa o playbook
           ansible-playbook -i inventory setup.yml
 
           echo "Configuração EC2 finalizada."
-
-      - name: Executar pipeline de dados
-        run: |
-          echo "A execução do data_pipeline.py precisa ser movida para a EC2."
-          # Exemplo (opcional): rodar via Ansible/SSH no futuro
-          # ansible -i ansible/inventory ec2 -m shell -a 'python3 /caminho/data_pipeline.py'
